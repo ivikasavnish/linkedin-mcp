@@ -211,6 +211,9 @@ func TestHostedFlow(t *testing.T) {
 	if body := callTool(t, base, access, "create_post", `{"text":"hi","image_paths":["/etc/passwd"]}`); !strings.Contains(body, "not available on the hosted server") {
 		t.Fatalf("image_paths not blocked: %s", body)
 	}
+	if body := callTool(t, base, access, "create_post", `{"text":"hi","video_path":"/etc/passwd"}`); !strings.Contains(body, "not available on the hosted server") {
+		t.Fatalf("video_path not blocked: %s", body)
+	}
 
 	// --- API key ---
 	key, _ := a.store.NewAPIKey("u1")

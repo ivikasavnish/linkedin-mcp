@@ -46,8 +46,12 @@ func main() {
 		}
 		h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return newServer(localClient, false) }, nil)
 		log.Printf("linkedin-mcp listening on http://%s/mcp", addr)
+		go runScheduler(context.Background())
 		mux := http.NewServeMux()
 		mux.Handle("/mcp", requireKey(key, h))
+		mux.Handle("/xtab/next", requireKey(key, http.HandlerFunc(xtabNext)))
+		mux.Handle("/xtab/done", requireKey(key, http.HandlerFunc(xtabDone)))
+		mux.HandleFunc("/xtab/ext/", xtabExt)
 		log.Fatal(http.ListenAndServe(addr, mux))
 	default:
 		if err := newServer(localClient, false).Run(context.Background(), &mcp.StdioTransport{}); err != nil {
@@ -92,6 +96,12 @@ func text(s string) *mcp.CallToolResult {
 
 type empty struct{}
 
+type xTabInput struct {
+	Text  string `json:"text" jsonschema:"post text"`
+	Link  string `json:"link,omitempty" jsonschema:"optional URL appended after a blank line"`
+	Label string `json:"label,omitempty" jsonschema:"campaign label for list_scheduled"`
+}
+
 type commentInput struct {
 	URN    string `json:"urn" jsonschema:"post URN to comment on, e.g. urn:li:share:123"`
 	Text   string `json:"text" jsonschema:"comment text; **bold** and *italic* become Unicode bold/italic"`
@@ -116,13 +126,16 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 			return text(fmt.Sprintf("%s (%s), token expires %s", c.tok.Name, c.tok.PersonURN, c.tok.ExpiresAt.Format(time.DateOnly))), nil, nil
 		})
 
-	mcp.AddTool(s, &mcp.Tool{Name: "create_post", Description: "Publish a LinkedIn post (text, optional images or link card). Supports **bold** and *italic*. Posts are public by default — confirm content with the user first."},
+	mcp.AddTool(s, &mcp.Tool{Name: "create_post", Description: "Publish a LinkedIn post (text, optional video, images or link card). Supports **bold** and *italic*. Posts are public by default — confirm content with the user first."},
 		func(ctx context.Context, req *mcp.CallToolRequest, in PostInput) (*mcp.CallToolResult, any, error) {
 			if strings.TrimSpace(in.Text) == "" {
 				return nil, nil, fmt.Errorf("text is required")
 			}
 			if hosted && len(in.ImagePaths) > 0 {
 				return nil, nil, fmt.Errorf("image_paths is not available on the hosted server, send images_base64 instead")
+			}
+			if hosted && in.VideoPath != "" {
+				return nil, nil, fmt.Errorf("video_path is not available on the hosted server")
 			}
 			in.Text = formatText(in.Text)
 			if n := utf8.RuneCountInString(in.Text); n > 3000 {
@@ -190,6 +203,66 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 					fmt.Fprintf(&b, "stopped: %v\n", err)
 				}
 				return text(b.String()), nil, nil
+			})
+
+		// Scheduling is local-only too: jobs post with the server's own tokens,
+		// and only the http daemon runs the worker that publishes them.
+		mcp.AddTool(s, &mcp.Tool{Name: "x_tab_post", Description: "Post to X for free through the x-poster browser extension (user's logged-in x.com tab), within about a minute. Optional link is appended. Public — confirm content with the user first."},
+			func(ctx context.Context, req *mcp.CallToolRequest, in xTabInput) (*mcp.CallToolResult, any, error) {
+				txt := strings.TrimSpace(in.Text)
+				if in.Link != "" {
+					txt += "\n\n" + in.Link
+				}
+				txt = formatText(txt)
+				if err := xCheck([]string{txt}); err != nil {
+					return nil, nil, err
+				}
+				j := job{ID: newJobID(), Label: in.Label, Platform: "xtab", At: time.Now(), Text: txt, Status: jobPending}
+				if err := updateJobs(func(q []job) ([]job, error) { return append(q, j), nil }); err != nil {
+					return nil, nil, err
+				}
+				return text("queued " + j.ID + " for the x-poster extension; check list_scheduled for the post URL"), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "schedule_posts", Description: "Queue posts for LinkedIn and/or X at future times (platform xtab posts via the x-poster browser extension, free); the http daemon publishes them and the queue survives restarts. Posts without 'at' are spaced by 'every' from 'start'. Posts are public — confirm content and timing with the user first."},
+			func(ctx context.Context, req *mcp.CallToolRequest, in scheduleInput) (*mcp.CallToolResult, any, error) {
+				jobs, err := planJobs(in, time.Now())
+				if err != nil {
+					return nil, nil, err
+				}
+				if err := updateJobs(func(q []job) ([]job, error) { return append(q, jobs...), nil }); err != nil {
+					return nil, nil, err
+				}
+				first, last := jobs[0].At, jobs[0].At
+				for _, j := range jobs {
+					if j.At.Before(first) {
+						first = j.At
+					}
+					if j.At.After(last) {
+						last = j.At
+					}
+				}
+				return text(fmt.Sprintf("scheduled %d jobs (%d posts × %s), %s → %s",
+					len(jobs), len(in.Posts), strings.Join(in.Platforms, "+"),
+					first.Local().Format("2006-01-02 15:04"), last.Local().Format("2006-01-02 15:04"))), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "list_scheduled", Description: "List scheduled posts with status (pending, done, failed, missed, cancelled) and links to published ones"},
+			func(ctx context.Context, req *mcp.CallToolRequest, in listInput) (*mcp.CallToolResult, any, error) {
+				out, err := listJobs(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text(out), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "cancel_scheduled", Description: "Cancel pending scheduled posts by job ID or campaign label"},
+			func(ctx context.Context, req *mcp.CallToolRequest, in cancelInput) (*mcp.CallToolResult, any, error) {
+				n, err := cancelJobs(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text(fmt.Sprintf("cancelled %d jobs", n)), nil, nil
 			})
 	}
 

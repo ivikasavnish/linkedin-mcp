@@ -181,12 +181,91 @@ func (c *Client) uploadImage(owner string, data []byte) (string, error) {
 	return init.Value.Image, nil
 }
 
+// uploadVideo sends a local mp4 through LinkedIn's Videos API (init, multipart PUT,
+// finalize) and waits until LinkedIn has processed it, returning the video URN.
+func (c *Client) uploadVideo(owner, path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	if len(data) < 75<<10 || len(data) > 500<<20 {
+		return "", fmt.Errorf("video is %d bytes, LinkedIn needs 75KB-500MB", len(data))
+	}
+	// check content, not extension, so a non-video file can't be posted publicly
+	if ct := http.DetectContentType(data); ct != "video/mp4" {
+		return "", fmt.Errorf("video is %s, only mp4 allowed", ct)
+	}
+	var init struct {
+		Value struct {
+			Video        string `json:"video"`
+			UploadToken  string `json:"uploadToken"`
+			Instructions []struct {
+				UploadURL string `json:"uploadUrl"`
+				FirstByte int    `json:"firstByte"`
+				LastByte  int    `json:"lastByte"`
+			} `json:"uploadInstructions"`
+		} `json:"value"`
+	}
+	req := map[string]any{"initializeUploadRequest": map[string]any{
+		"owner": owner, "fileSizeBytes": len(data), "uploadCaptions": false, "uploadThumbnail": false,
+	}}
+	if _, err := c.do("POST", "/rest/videos?action=initializeUpload", req, &init); err != nil {
+		return "", err
+	}
+
+	var etags []string
+	for i, part := range init.Value.Instructions {
+		put, err := http.NewRequest("PUT", part.UploadURL, bytes.NewReader(data[part.FirstByte:part.LastByte+1]))
+		if err != nil {
+			return "", err
+		}
+		put.Header.Set("Content-Type", "application/octet-stream")
+		resp, err := http.DefaultClient.Do(put)
+		if err != nil {
+			return "", err
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			return "", fmt.Errorf("video part %d upload: %s: %s", i+1, resp.Status, b)
+		}
+		etags = append(etags, resp.Header.Get("ETag"))
+	}
+
+	fin := map[string]any{"finalizeUploadRequest": map[string]any{
+		"video": init.Value.Video, "uploadToken": init.Value.UploadToken, "uploadedPartIds": etags,
+	}}
+	if _, err := c.do("POST", "/rest/videos?action=finalizeUpload", fin, nil); err != nil {
+		return "", err
+	}
+
+	// LinkedIn rejects posts with a video that is still processing.
+	for deadline := time.Now().Add(10 * time.Minute); time.Now().Before(deadline); time.Sleep(5 * time.Second) {
+		var v struct {
+			Status string `json:"status"`
+		}
+		// the URN goes in the path fully escaped (colons as %3A)
+		if _, err := c.do("GET", "/rest/videos/"+url.QueryEscape(init.Value.Video), nil, &v); err != nil {
+			return "", err
+		}
+		switch v.Status {
+		case "AVAILABLE":
+			return init.Value.Video, nil
+		case "PROCESSING_FAILED":
+			return "", fmt.Errorf("LinkedIn could not process video %s", init.Value.Video)
+		}
+	}
+	return "", fmt.Errorf("video %s still processing after 10 minutes", init.Value.Video)
+}
+
 type PostInput struct {
 	Text         string   `json:"text" jsonschema:"post body; #hashtags become real hashtags, **bold** and *italic* become Unicode bold/italic"`
 	Visibility   string   `json:"visibility,omitempty" jsonschema:"PUBLIC (default) or CONNECTIONS"`
 	ImagePaths   []string `json:"image_paths,omitempty" jsonschema:"local image files to attach (jpg/png/gif); local server only"`
 	ImagesBase64 []string `json:"images_base64,omitempty" jsonschema:"images to attach as base64 (jpg/png/gif, max 8MB each)"`
 	ImageAlt     string   `json:"image_alt,omitempty" jsonschema:"alt text for single image"`
+	VideoPath    string   `json:"video_path,omitempty" jsonschema:"local mp4 to attach (takes precedence over images/link); local server only"`
+	VideoTitle   string   `json:"video_title,omitempty" jsonschema:"title shown on the video"`
 	LinkURL      string   `json:"link_url,omitempty" jsonschema:"article link to attach (ignored if images given)"`
 	LinkTitle    string   `json:"link_title,omitempty" jsonschema:"title for the link card"`
 	LinkDesc     string   `json:"link_description,omitempty" jsonschema:"description for the link card"`
@@ -225,6 +304,12 @@ func (c *Client) CreatePost(in PostInput) (string, error) {
 		return "", err
 	}
 	switch {
+	case in.VideoPath != "":
+		id, err := c.uploadVideo(author, in.VideoPath)
+		if err != nil {
+			return "", err
+		}
+		post["content"] = map[string]any{"media": map[string]any{"id": id, "title": in.VideoTitle}}
 	case len(imgs) == 1:
 		id, err := c.uploadImage(author, imgs[0])
 		if err != nil {

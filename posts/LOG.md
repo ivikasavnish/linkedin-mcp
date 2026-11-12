@@ -18,10 +18,6 @@
 | 6 | 2026-10-08 | [06-ai-phone-agent-poc.md](06-ai-phone-agent-poc.md) | urn:li:ugcPost:7514028213329793024 | bt-utils AI phone agent POC (HR screening), first post with video (new video_path) |
 | 7 | 2026-10-17 | [07-findai.md](07-findai.md) | urn:li:share:7517265778287497216 | findai launch (find -ai), link card to repo; also on X: https://x.com/i/status/2111500093769875868 |
 | 8 | 2026-11-08 | (inline, no file) | urn:li:share:7525057139954962432 | LLM opaque thinking cost: ~$10 Opus syllabus run (kube-learner), bigger subscription won't help, monitor internals |
+| 9 | 2026-11-12 | [sci-grid-scalp/linkedin.md](sci-grid-scalp/linkedin.md) | urn:li:share:7526499328660594688 | SCI: sell green CNC lots whole, buy back lower; TradeDash chart image; also on X (browser): https://x.com/vikas_avnish/status/2120733850116792821 |
 
 View: `https://www.linkedin.com/feed/update/<URN>/`
-
-## 2026-11-12 — SCI: sell green lots, buy back lower (CNC)
-- Source: posts/sci-grid-scalp/linkedin.md, x.txt, sci-chart.png
-- LinkedIn: urn:li:share:7526499328660594688 — https://www.linkedin.com/feed/update/urn:li:share:7526499328660594688/
-- X (browser, with chart): https://x.com/vikas_avnish/status/2120733850116792821
