@@ -1,0 +1,9 @@
+Asked my agent "where's qpipe?" Memory gave the path, the workflow log gave the exact last commands. No scan.
+
+Now unifying:
+• qpipe: own C+CUDA LLM
+• fact store: Wikipedia/Wikidata
+• context injection + entity bias
+• workflow logs
+
+Local, grounded, auditable enterprise AI.
