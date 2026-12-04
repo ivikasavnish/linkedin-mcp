@@ -73,6 +73,11 @@ func apiVersion() string {
 
 // do sends a request and decodes JSON response into out (if non-nil). Returns response headers.
 func (c *Client) do(method, path string, body, out any) (http.Header, error) {
+	return c.doWith(method, path, body, out, nil)
+}
+
+// doWith is do with extra request headers (e.g. X-RestLi-Method).
+func (c *Client) doWith(method, path string, body, out any, hdr map[string]string) (http.Header, error) {
 	var r io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -90,6 +95,9 @@ func (c *Client) do(method, path string, body, out any) (http.Header, error) {
 	req.Header.Set("X-Restli-Protocol-Version", "2.0.0")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range hdr {
+		req.Header.Set(k, v)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -362,6 +370,14 @@ func (c *Client) Comment(postURN, text, actor string) (string, error) {
 		out.URN = fmt.Sprintf("urn:li:comment:(%s,%s)", postURN, h.Get("X-Restli-Id"))
 	}
 	return out.URN, nil
+}
+
+// EditPost replaces a post's text in place; reactions and comments stay.
+func (c *Client) EditPost(urn, text string) error {
+	body := map[string]any{"patch": map[string]any{"$set": map[string]any{"commentary": littleText(text)}}}
+	_, err := c.doWith("POST", "/rest/posts/"+url.QueryEscape(urn), body, nil,
+		map[string]string{"X-RestLi-Method": "PARTIAL_UPDATE"})
+	return err
 }
 
 func (c *Client) DeletePost(urn string) error {

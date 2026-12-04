@@ -112,6 +112,11 @@ type deleteInput struct {
 	URN string `json:"urn" jsonschema:"post URN returned by create_post, e.g. urn:li:share:123"`
 }
 
+type editInput struct {
+	URN  string `json:"urn" jsonschema:"post URN returned by create_post, e.g. urn:li:share:123"`
+	Text string `json:"text" jsonschema:"new post body; same formatting as create_post"`
+}
+
 // newServer builds the tool set. getClient returns the LinkedIn client for the
 // caller; hosted=true refuses server-side file paths (multi-user server).
 func newServer(getClient func(context.Context) (*Client, error), hosted bool) *mcp.Server {
@@ -173,6 +178,18 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 				return nil, nil, err
 			}
 			return text("commented: " + urn), nil, nil
+		})
+
+	mcp.AddTool(s, &mcp.Tool{Name: "edit_post", Description: "Replace the text of a LinkedIn post in place (keeps reactions, comments, link card). Public — confirm content with the user first."},
+		func(ctx context.Context, req *mcp.CallToolRequest, in editInput) (*mcp.CallToolResult, any, error) {
+			c, err := getClient(ctx)
+			if err != nil {
+				return nil, nil, err
+			}
+			if err := c.EditPost(in.URN, in.Text); err != nil {
+				return nil, nil, err
+			}
+			return text("edited " + in.URN), nil, nil
 		})
 
 	mcp.AddTool(s, &mcp.Tool{Name: "delete_post", Description: "Delete a LinkedIn post by URN"},
