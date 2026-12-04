@@ -1,0 +1,19 @@
+Every fund page shows returns. WealthPulse also shows the bad days.
+
+Parag Parikh Flexi Cap (Regular, Growth), 3 years, NAVs to 3 Dec 2026:
+
+📈 12.0% a year
+📉 Fell on 45% of trading days
+💥 Worst day: −4.2% (4 Jun 2024)
+🕳️ Biggest fall from a high: −11%
+⏳ Back to that high in 241 days
+
+ITI Flexi Cap, same window: −8.3% worst day, −22% fall, 473 days to recover.
+
+Neither is "better". The question is whether you can sit through the fall and the wait.
+
+Direct plan returned 0.75%/yr more (≈₹2,839 per ₹1 lakh over 3 yrs). That gap pays the distributor (us).
+
+https://mf.servloci.in/explore/f/122640/
+
+Not a recommendation. AMFI-registered MFD, ARN-370212. Past performance does not guarantee future returns. MF investments are subject to market risks; read all scheme-related documents carefully.
