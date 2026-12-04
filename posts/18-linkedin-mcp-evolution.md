@@ -7,9 +7,9 @@ Two months ago I wrote a small MCP server so Claude could post to LinkedIn from 
 **3 Oct: comment_post.** I wanted to add a repo link under an earlier post without changing the post itself.
 **3 Oct: delete + repost.** A post said "a few days ago" when it should have said "earlier today", and there was no way to edit it, so I deleted it and posted again. I noted the problem and moved on.
 **4 Oct: a series posted as comments.** A five-part CPU throttling write-up was too long for one post, and the API can't publish articles. Each part went in as a comment on the first post.
-**8 Oct: video upload.** I had a phone-agent demo to show, and text couldn't do that.
 **4 Oct: hosted multi-user mode.** To let other people use it without running their own server, I added LinkedIn sign-in, API keys and OAuth for Claude connectors.
-**13 Oct: x_post.** I wanted the same post on X, and a day later it needed automatic token refresh.
+**8 Oct: video upload.** I had a phone-agent demo to show, and text couldn't do that.
+**13 Oct: x_post.** I wanted the same post on X, and the same day it needed automatic token refresh.
 **Nov: schedule_posts.** Some posts do better at 9:30 in the morning than at midnight, when I usually finish writing them.
 **Nov: a Chrome extension that posts to X.** The X API charges for every post, so the extension posts from my own logged-in browser instead.
 
