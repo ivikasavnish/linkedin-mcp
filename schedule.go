@@ -33,10 +33,11 @@ const (
 type job struct {
 	ID         string    `json:"id"`
 	Label      string    `json:"label,omitempty"`
-	Platform   string    `json:"platform"` // linkedin or x
+	Platform   string    `json:"platform"` // linkedin, x, xtab or instagram
 	At         time.Time `json:"at"`
 	Text       string    `json:"text"`
 	Visibility string    `json:"visibility,omitempty"`
+	MediaURLs  []string  `json:"media_urls,omitempty"`
 	Status     string    `json:"status"`
 	Result     string    `json:"result,omitempty"` // post URL once published
 	Error      string    `json:"error,omitempty"`
@@ -90,13 +91,14 @@ func updateJobs(fn func([]job) ([]job, error)) error {
 }
 
 type schedItem struct {
-	Text string `json:"text" jsonschema:"post body; **bold** and *italic* become Unicode bold/italic"`
-	At   string `json:"at,omitempty" jsonschema:"when to post: RFC3339 or 'YYYY-MM-DD HH:MM' in server local time; omit to space evenly from start"`
+	Text      string   `json:"text" jsonschema:"post body; **bold** and *italic* become Unicode bold/italic"`
+	At        string   `json:"at,omitempty" jsonschema:"when to post: RFC3339 or 'YYYY-MM-DD HH:MM' in server local time; omit to space evenly from start"`
+	MediaURLs []string `json:"media_urls,omitempty" jsonschema:"Instagram only (required there): public image/video URLs, 2-10 = carousel"`
 }
 
 type scheduleInput struct {
 	Posts      []schedItem `json:"posts" jsonschema:"posts to schedule, in order"`
-	Platforms  []string    `json:"platforms" jsonschema:"any of linkedin, x (API, paid), xtab (browser extension, free)"`
+	Platforms  []string    `json:"platforms" jsonschema:"any of linkedin, x (API, paid), xtab (browser extension, free), instagram"`
 	Start      string      `json:"start,omitempty" jsonschema:"first slot for posts without 'at' (default: now + 'every')"`
 	Every      string      `json:"every,omitempty" jsonschema:"gap between posts without 'at', Go duration like 24h or 12h (default 24h, min 10m)"`
 	Jitter     string      `json:"jitter,omitempty" jsonschema:"random delay added to each slot, e.g. 30m, so posts don't land at the same minute"`
@@ -130,12 +132,12 @@ func planJobs(in scheduleInput, now time.Time) ([]job, error) {
 		return nil, fmt.Errorf("%d posts, max 500 per call", len(in.Posts))
 	}
 	if len(in.Platforms) == 0 {
-		return nil, fmt.Errorf("platforms is required (linkedin, x)")
+		return nil, fmt.Errorf("platforms is required (linkedin, x, xtab, instagram)")
 	}
 	seen := map[string]bool{}
 	for _, p := range in.Platforms {
-		if p != "linkedin" && p != "x" && p != "xtab" {
-			return nil, fmt.Errorf("unknown platform %q, use linkedin, x or xtab", p)
+		if p != "linkedin" && p != "x" && p != "xtab" && p != "instagram" {
+			return nil, fmt.Errorf("unknown platform %q, use linkedin, x, xtab or instagram", p)
 		}
 		seen[p] = true
 	}
@@ -182,6 +184,12 @@ func planJobs(in scheduleInput, now time.Time) ([]job, error) {
 				return nil, fmt.Errorf("posts[%d]: %w", i, err)
 			}
 		}
+		if seen["instagram"] {
+			ig := igPostInput{Caption: txt, MediaURLs: p.MediaURLs}
+			if err := igCheck(&ig); err != nil {
+				return nil, fmt.Errorf("posts[%d]: %w", i, err)
+			}
+		}
 		var at time.Time
 		if p.At != "" {
 			t, err := parseWhen(p.At)
@@ -204,6 +212,9 @@ func planJobs(in scheduleInput, now time.Time) ([]job, error) {
 			j := job{ID: newJobID(), Label: in.Label, Platform: plat, At: at, Text: txt, Status: jobPending}
 			if plat == "linkedin" {
 				j.Visibility = in.Visibility
+			}
+			if plat == "instagram" {
+				j.MediaURLs = p.MediaURLs
 			}
 			jobs = append(jobs, j)
 		}
@@ -416,6 +427,8 @@ var publishJob = func(ctx context.Context, j job) (string, error) {
 			return "", err
 		}
 		return "https://x.com/i/status/" + ids[0], nil
+	case "instagram":
+		return igPublish(igPostInput{Caption: j.Text, MediaURLs: j.MediaURLs})
 	}
 	return "", fmt.Errorf("unknown platform %q", j.Platform)
 }

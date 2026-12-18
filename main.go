@@ -31,6 +31,10 @@ func main() {
 		if err := auth(); err != nil {
 			log.Fatal(err)
 		}
+	case "ig-auth":
+		if err := igAuth(); err != nil {
+			log.Fatal(err)
+		}
 	case "hosted":
 		if err := hosted(); err != nil {
 			log.Fatal(err)
@@ -222,6 +226,60 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 				return text(b.String()), nil, nil
 			})
 
+		// Instagram also uses one server-wide token: local-only.
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_whoami", Description: "Show the Instagram account this server posts as, token expiry and 24h publishing quota"},
+			func(ctx context.Context, req *mcp.CallToolRequest, _ empty) (*mcp.CallToolResult, any, error) {
+				out, err := igWhoami()
+				if err != nil {
+					return nil, nil, err
+				}
+				return text(out), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_post", Description: "Publish to Instagram: image or video post, carousel (2-10 media), reel or story. Media must be public URLs. Supports **bold** and *italic* in captions. Public — confirm content with the user first."},
+			func(ctx context.Context, req *mcp.CallToolRequest, in igPostInput) (*mcp.CallToolResult, any, error) {
+				link, err := igPublish(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text("posted: " + link), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_list_media", Description: "List recent Instagram posts with IDs, likes, comment counts and links"},
+			func(ctx context.Context, req *mcp.CallToolRequest, in igMediaInput) (*mcp.CallToolResult, any, error) {
+				out, err := igListMedia(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text(out), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_comments", Description: "List comments and replies on an Instagram post"},
+			func(ctx context.Context, req *mcp.CallToolRequest, in igCommentsInput) (*mcp.CallToolResult, any, error) {
+				out, err := igListComments(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text(out), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_reply", Description: "Reply to an Instagram comment, or comment on a post (post=true). Public — confirm content with the user first."},
+			func(ctx context.Context, req *mcp.CallToolRequest, in igReplyInput) (*mcp.CallToolResult, any, error) {
+				id, err := igReply(in)
+				if err != nil {
+					return nil, nil, err
+				}
+				return text("commented: " + id), nil, nil
+			})
+
+		mcp.AddTool(s, &mcp.Tool{Name: "ig_moderate_comment", Description: "Hide, unhide or delete a comment on your Instagram post"},
+			func(ctx context.Context, req *mcp.CallToolRequest, in igModerateInput) (*mcp.CallToolResult, any, error) {
+				if err := igModerate(in); err != nil {
+					return nil, nil, err
+				}
+				return text(in.Action + " " + in.CommentID + ": ok"), nil, nil
+			})
+
 		// Scheduling is local-only too: jobs post with the server's own tokens,
 		// and only the http daemon runs the worker that publishes them.
 		mcp.AddTool(s, &mcp.Tool{Name: "x_tab_post", Description: "Post to X for free through the x-poster browser extension (user's logged-in x.com tab), within about a minute. Optional link is appended. Public — confirm content with the user first."},
@@ -241,7 +299,7 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 				return text("queued " + j.ID + " for the x-poster extension; check list_scheduled for the post URL"), nil, nil
 			})
 
-		mcp.AddTool(s, &mcp.Tool{Name: "schedule_posts", Description: "Queue posts for LinkedIn and/or X at future times (platform xtab posts via the x-poster browser extension, free); the http daemon publishes them and the queue survives restarts. Posts without 'at' are spaced by 'every' from 'start'. Posts are public — confirm content and timing with the user first."},
+		mcp.AddTool(s, &mcp.Tool{Name: "schedule_posts", Description: "Queue posts for LinkedIn, X and/or Instagram at future times (instagram needs media_urls per post; platform xtab posts via the x-poster browser extension, free); the http daemon publishes them and the queue survives restarts. Posts without 'at' are spaced by 'every' from 'start'. Posts are public — confirm content and timing with the user first."},
 			func(ctx context.Context, req *mcp.CallToolRequest, in scheduleInput) (*mcp.CallToolResult, any, error) {
 				jobs, err := planJobs(in, time.Now())
 				if err != nil {

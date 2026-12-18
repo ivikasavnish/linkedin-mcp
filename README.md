@@ -47,6 +47,18 @@ Reads `~/.config/linkedin-mcp/.env` only (real env vars win). See `.env.example`
 - `LINKEDIN_REDIRECT_URI` — OAuth callback (default `http://localhost:8779/auth/linkedin/callback`, must match app settings)
 - `LINKEDIN_SCOPES` — auth scopes (default `openid profile w_member_social`; add `w_organization_social` for company pages, needs Community Management API)
 
+## Instagram (local mode only)
+
+Tools: `ig_whoami`, `ig_post` (image, video, carousel 2-10, reel, story), `ig_list_media`, `ig_comments`, `ig_reply`, `ig_moderate_comment` (hide/unhide/delete). `schedule_posts` accepts platform `instagram` with `media_urls` per post.
+
+Needs an Instagram Business or Creator account. Media must be public URLs (Instagram fetches them itself).
+
+1. https://developers.facebook.com/apps → create app → use case "Manage messaging & content on Instagram" → **API setup with Instagram login**.
+2. Easiest: App roles → add your Instagram account as **Instagram tester**, accept it in Instagram (Settings → Website permissions → Apps → Tester invites), then "Generate token" and put it in `.env` as `IG_ACCESS_TOKEN`. No app review needed while the app is in development mode and only you use it.
+3. Or OAuth: set `IG_CLIENT_ID`, `IG_CLIENT_SECRET`, register `IG_REDIRECT_URI` (default `https://servloci.in/ig-callback`, any https URL works, the page needn't exist), run `linkedin-mcp ig-auth` and paste back the URL the browser lands on.
+
+Token saved to `~/.config/linkedin-mcp/ig_token.json`, valid 60 days, auto-refreshed in the last week.
+
 ## License
 
 MIT
