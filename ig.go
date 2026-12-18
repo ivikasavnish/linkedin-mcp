@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -113,7 +115,12 @@ func igDo(method, u string, params url.Values, out any) error {
 	}
 	resp, err := igHTTP.Do(req)
 	if err != nil {
-		return err
+		// *url.Error includes the full URL, which carries the access token.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("instagram: %s %s%s: %w", method, req.URL.Host, req.URL.Path, err)
 	}
 	defer resp.Body.Close()
 	rb, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -323,12 +330,24 @@ func igListMedia(in igMediaInput) (string, error) {
 		if utf8.RuneCountInString(cap) > 80 {
 			cap = string([]rune(cap)[:80]) + "…"
 		}
-		fmt.Fprintf(&b, "%s %s %s ♥%d 💬%d %s\n  %s\n", m.ID, m.Timestamp, m.MediaType, m.LikeCount, m.CommentsCount, m.Permalink, cap)
+		fmt.Fprintf(&b, "%s %s %s ♥%d 💬%d %s\n  %s\n", m.ID, m.Timestamp, m.MediaType, m.LikeCount, m.CommentsCount, m.Permalink, igUntrusted(cap))
 	}
 	if b.Len() == 0 {
 		return "no posts", nil
 	}
 	return b.String(), nil
+}
+
+// igUntrusted quotes third-party text on one line so it reads as data, not as
+// instructions or as extra output lines, when an LLM sees the tool result.
+func igUntrusted(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
+			return ' '
+		}
+		return r
+	}, s)
+	return strconv.Quote(s)
 }
 
 type igCommentsInput struct {
@@ -365,7 +384,7 @@ func igListComments(in igCommentsInput) (string, error) {
 		if c.Hidden {
 			h = " [hidden]"
 		}
-		fmt.Fprintf(&b, "%s%s @%s %s%s: %s\n", ind, c.ID, c.Username, c.Timestamp, h, c.Text)
+		fmt.Fprintf(&b, "%s%s @%s %s%s: %s\n", ind, c.ID, igUntrusted(c.Username), c.Timestamp, h, igUntrusted(c.Text))
 	}
 	for _, c := range r.Data {
 		line("", c.cm)
