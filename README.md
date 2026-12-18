@@ -49,7 +49,7 @@ Reads `~/.config/linkedin-mcp/.env` only (real env vars win). See `.env.example`
 
 ## Instagram (local mode only)
 
-Tools: `ig_whoami`, `ig_post` (image, video, carousel 2-10, reel, story), `ig_list_media`, `ig_comments`, `ig_reply`, `ig_moderate_comment` (hide/unhide/delete). `schedule_posts` accepts platform `instagram` with `media_urls` per post.
+Tools: `cross_post` (one text to linkedin/x/xtab/instagram at once), `ig_whoami`, `ig_post` (image, video, carousel 2-10, reel, story), `ig_list_media`, `ig_comments`, `ig_reply`, `ig_moderate_comment` (hide/unhide/delete). `schedule_posts` accepts platform `instagram` with `media_urls` per post.
 
 Needs an Instagram Business or Creator account. Media must be public URLs (Instagram fetches them itself).
 

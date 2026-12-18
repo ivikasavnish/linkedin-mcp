@@ -59,7 +59,9 @@ func igToken() (igTok, error) {
 		json.Unmarshal(b, &t)
 	}
 	if env := os.Getenv("IG_ACCESS_TOKEN"); t.AccessToken == "" && env != "" {
-		t = igTok{AccessToken: env, IssuedAt: time.Now()}
+		// Dashboard tokens are long-lived (60 days); assume a fresh one so
+		// the refresh below kicks in before it lapses.
+		t = igTok{AccessToken: env, IssuedAt: time.Now(), ExpiresAt: time.Now().Add(60 * 24 * time.Hour)}
 	}
 	if t.AccessToken == "" {
 		return t, fmt.Errorf("no Instagram token: set IG_ACCESS_TOKEN in ~/.config/linkedin-mcp/.env or run `linkedin-mcp ig-auth`")

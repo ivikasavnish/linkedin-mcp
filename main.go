@@ -280,6 +280,11 @@ func newServer(getClient func(context.Context) (*Client, error), hosted bool) *m
 				return text(in.Action + " " + in.CommentID + ": ok"), nil, nil
 			})
 
+		mcp.AddTool(s, &mcp.Tool{Name: "cross_post", Description: "Publish the same text now to several targets: linkedin, x, xtab (browser extension), instagram (needs media_urls; text becomes the caption). Each target is tried independently. Public — confirm content and targets with the user first."},
+			func(ctx context.Context, req *mcp.CallToolRequest, in crossPostInput) (*mcp.CallToolResult, any, error) {
+				return text(crossPost(ctx, in)), nil, nil
+			})
+
 		// Scheduling is local-only too: jobs post with the server's own tokens,
 		// and only the http daemon runs the worker that publishes them.
 		mcp.AddTool(s, &mcp.Tool{Name: "x_tab_post", Description: "Post to X for free through the x-poster browser extension (user's logged-in x.com tab), within about a minute. Optional link is appended. Public — confirm content with the user first."},
