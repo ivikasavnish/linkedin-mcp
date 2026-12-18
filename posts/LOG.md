@@ -30,3 +30,15 @@
 | 18 | 2026-12-04 | [18-linkedin-mcp-evolution.md](18-linkedin-mcp-evolution.md) | urn:li:share:7534514299147497472 | linkedin-mcp evolution: each tool born from a need (create_post → auth → comments → delete+repost → series-as-comments → hosted → video → x_post → schedule → X extension → edit_post); link card to repo; not on X yet |
 
 View: `https://www.linkedin.com/feed/update/<URN>/`
+- 2026-12-05 20-wealthpulse-all-in-one: X https://x.com/i/status/2129103132752027718 | LinkedIn urn:li:share:7534868824911904768
+- 2026-12-05 21-wealthpulse-loan-compare: X https://x.com/i/status/2129165806051451182 | LinkedIn urn:li:share:7534931498387472385
+
+## Instagram (@bizpowersolution2021)
+
+| Date | Reel | Link | Notes |
+|---|---|---|---|
+| 2026-12-18 | mf-sip-dips | https://www.instagram.com/reel/DhGEQzaBOpk/ | WealthPulse SIP lab, extra on dips 37/39; source ~/reels/specs, captions ~/reels/captions.json |
+| 2026-12-18 | td-private-desk | https://www.instagram.com/reel/DhGEV8IhA-P/ | TradeDash private desk, 7 brokers, own VM |
+| 2026-12-18 | mf-bad-days | https://www.instagram.com/reel/DhGEespiKrE/ | PPFAS Flexi Cap 45% red days, -11%, 241 days, Direct 0.74%/yr |
+| 2026-12-18 | td-capital-pools | https://www.instagram.com/reel/DhGEju0u_GV/ | TradeDash L1/L2/L3 pools, no martingale |
+| 2026-12-18 | mf-loan | https://www.instagram.com/reel/DhGEuowzKTB/ | WealthPulse loan vs funds, 909/1,012 funds |
