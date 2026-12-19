@@ -42,3 +42,11 @@ View: `https://www.linkedin.com/feed/update/<URN>/`
 | 2026-12-18 | mf-bad-days | https://www.instagram.com/reel/DhGEespiKrE/ | PPFAS Flexi Cap 45% red days, -11%, 241 days, Direct 0.74%/yr |
 | 2026-12-18 | td-capital-pools | https://www.instagram.com/reel/DhGEju0u_GV/ | TradeDash L1/L2/L3 pools, no martingale |
 | 2026-12-18 | mf-loan | https://www.instagram.com/reel/DhGEuowzKTB/ | WealthPulse loan vs funds, 909/1,012 funds |
+
+### Instagram reels v2 (2026-12-19) — music + math-art frames
+Original synthesized Indian-rock track, interference-wave/phyllotaxis/spirograph backgrounds. Media at servloci.in/reels/v2/.
+- mf-sip-dips https://www.instagram.com/reel/DhH6G05x96z/
+- td-private-desk https://www.instagram.com/reel/DhH6NY1h5Ap/
+- mf-bad-days https://www.instagram.com/reel/DhH6SONKW4l/
+- td-capital-pools https://www.instagram.com/reel/DhH6WfxBgnk/
+- mf-loan https://www.instagram.com/reel/DhH6bL8SB3j/
