@@ -29,6 +29,7 @@
 | 17 | 2026-12-04 | [17-wealthpulse-ppfas.md](17-wealthpulse-ppfas.md) | urn:li:share:7534512536042422272 | WealthPulse follow-up to 15: Parag Parikh Flexi Cap (44% red days, -4.2% worst day, -11% fall, not yet recovered, Direct gap 0.76%/yr ≈ ₹2,913/lakh) vs ITI; link card mf.servloci.in/explore/f/122640/. Data refreshed after posting (NAVs to 2026-12-03): PPFAS now recovered in 241 days; LinkedIn text edited in place same day (edit_post) with fresh numbers. X (API, fresh data): https://x.com/i/status/2128747222208762355, text [17-wealthpulse-ppfas-x.txt](17-wealthpulse-ppfas-x.txt) |
 | 18 | 2026-12-04 | [18-linkedin-mcp-evolution.md](18-linkedin-mcp-evolution.md) | urn:li:share:7534514299147497472 | linkedin-mcp evolution: each tool born from a need (create_post → auth → comments → delete+repost → series-as-comments → hosted → video → x_post → schedule → X extension → edit_post); link card to repo; not on X yet |
 | 23 | 2026-12-26 | [23-pi-qwen.md](23-pi-qwen.md) | urn:li:share:7542481679597363200 | Qwen2.5-Coder-0.5B weight shuffle: pi-seeded random dissolve + Euler half-turn rings, mirror reading restores it; text only; not on X |
+| 24 | 2026-12-26 | [24-token-spots.md](24-token-spots.md) | urn:li:share:7542546884142350336 | token-spots: frozen Qwen 0.5B routes to functions / fact store / taxonomy, with scores vs original Qwen; link card to repo; not on X |
 
 View: `https://www.linkedin.com/feed/update/<URN>/`
 - 2026-12-05 20-wealthpulse-all-in-one: X https://x.com/i/status/2129103132752027718 | LinkedIn urn:li:share:7534868824911904768
